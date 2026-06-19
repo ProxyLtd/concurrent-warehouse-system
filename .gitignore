@@ -1,0 +1,15 @@
+# Runtime artifacts
+*.log
+trades.csv
+daily_pnl.csv
+
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env.local
+
+# Note: .env is committed here only as an EMPTY template. Do NOT add real
+# secrets to it. If you put live keys in .env, uncomment the next line first:
+# .env
