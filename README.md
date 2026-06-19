@@ -4,7 +4,7 @@ A Python trading bot that connects to the [Alpaca Markets](https://alpaca.market
 API and trades five instruments simultaneously with three independent strategies,
 unified ATR-based risk management, and CSV trade/P&L logging.
 
-> WARNING: Educational scaffold. Defaults to Alpaca **paper trading**. Trading
+> **Educational scaffold.** Defaults to Alpaca **paper trading**. Trading
 > involves real financial risk. Review and test thoroughly before pointing this
 > at a live account. Nothing here is financial advice.
 
@@ -34,6 +34,7 @@ config.py                       # all parameters + credentials loading
 requirements.txt
 bot/
   main.py                       # continuous loop + scheduler
+  backtest.py                   # 6-month historical replay + metrics + chart
   portfolio.py                  # Alpaca client, orders, positions, CSV logging
   risk_manager.py               # ATR sizing, stops, correlation filter
   strategies/
@@ -65,6 +66,28 @@ group when it's due. Equities are evaluated only while the market clock is open;
 crypto trades 24/7. API and connection errors are retried with exponential
 backoff, and any unexpected error is logged without killing the loop.
 
+## Backtesting
+
+Before risking anything, validate the logic over history:
+
+```bash
+python -m bot.backtest
+```
+
+This pulls ~6 months of bars for all five instruments at their native
+timeframes, replays each strategy through the **same** strategy + risk-manager
+code the live bot uses (0.05% slippage per fill, $0 commission), and reports per
+instrument and for the combined portfolio (correlation filter on):
+
+- total trades, win rate, average win, average loss, profit factor
+- maximum drawdown, Sharpe ratio, total return
+
+It prints a summary table, **flags any strategy with a negative Sharpe or a
+maximum drawdown over 15%**, and saves an equity-curve chart to
+`backtest_results.png`. Do not go live until the flagged strategies are
+addressed (loosen/tighten entry thresholds, ATR multiples, or EMA/channel
+periods in `config.py` and re-run).
+
 ## Notes & limitations
 
 - Uses the `alpaca-trade-api` library as requested (now in maintenance; new
@@ -73,4 +96,6 @@ backoff, and any unexpected error is logged without killing the loop.
 - Position state is tracked in memory and reconciled against the broker each tick;
   restarting the bot re-syncs open positions but loses in-flight trailing-stop
   levels (they re-initialize from current price/ATR).
-- Backtesting is not included - this is a live/paper execution bot.
+- The backtester (`bot/backtest.py`) is a bar-close replay: it fills at the
+  bar's close (or stop level) plus slippage and does not model intrabar order
+  queueing or partial fills. Treat its numbers as indicative, not exact.
